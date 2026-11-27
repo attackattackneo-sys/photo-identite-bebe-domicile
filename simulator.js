@@ -103,12 +103,13 @@ function removeClass(id, cls) {
 // Original financial config structure
 const config = {
     // ---- MODELE TARIFAIRE (arbitrage proprietaire du 6 octobre 2026) -------------
-    // Prix = 59 EUR la 1re heure sur place (59 EUR/h)
+    // Prix = 59 EUR = tarif minimum de déplacement à domicile
+    // (inclut le déplacement minimum ; pas de facturation horaire)
     //      + supplement de profil (technicite : bebe, nourrisson, e-photo)
-    //      + deplacement = km A/R x 0,40 EUR + minutes A/R x 25 EUR/h + stationnement
+    //      + deplacement = km A/R x 0,40 EUR + minutes A/R x 35 EUR/h + stationnement
     // Toute modification doit etre repercutee dans data/communes.json (pages villes).
     // -----------------------------------------------------------------------------
-    "priceStudio": 59,           // 1re heure sur place (ex-"prix de base" ; 59 EUR/h)
+    "priceStudio": 59,           // forfait minimum à domicile (ex-"prix de base")
     "travelPerKm": 0.40,         // cout vehicule au km (carburant, usure, assurance, decote)
     "travelPerHour": 35,         // valorisation du temps de trajet (59 % du tarif de pose)
     "parkingParis": 20,          // stationnement intra-muros (cout reel)
@@ -163,7 +164,10 @@ let state = {
     detectedPostal: "93330",
     detectedCity: "Neuilly-sur-Marne",
     participants: [
-        { id: 1, type: 'toddler' } // défaut : bébé 3 mois-3 ans, pour que l'estimation initiale (69 €) corresponde au prix d'appel affiché — profiles: 'classic', 'ants', 'visa', 'toddler', 'baby', 'newborn'
+        // Défaut global : bébé 3 mois-3 ans, pour que l'estimation initiale (69 €)
+        // corresponde au prix d'appel « dès 69 € » des pages d'accueil. Les pages
+        // villes surchargent ce choix avec data-default-profile="classic".
+        { id: 1, type: 'toddler' }
     ]
 };
 
@@ -195,15 +199,14 @@ const profileGroups = [
     }
 ];
 
-// Mapping d'accès direct par identifiant
-const profiles = {
-    newborn: { label: "Nourrisson (3 jours à 1 mois)", price: 30, optionCost: 30, desc: "Prise de vue au rythme du nouveau-né" },
-    baby: { label: "Bébé (1 à 3 mois)", price: 25, optionCost: 20, desc: "Prise de vue adaptée au rythme de bébé" },
-    toddler: { label: "Bébé (3 mois à 3 ans)", price: 20, optionCost: 10, desc: "Prise de vue adaptée à la motricité de l'enfant" },
-    classic: { label: "Adulte / Enfant +3 ans (Classique)", price: 10, optionCost: 0, desc: "Planche de 6 photos" },
-    ants: { label: "Adulte / Enfant +3 ans (ANTS e-photo)", price: 15, optionCost: 10, desc: "Planche + Code e-photo" },
-    visa: { label: "Visas Internationaux (USA, etc.)", price: 15, optionCost: 10, desc: "Format 5x5 cm / Spécifique" }
-};
+// Mapping d'accès direct par identifiant — dérivé de profileGroups pour que le
+// menu déroulant et le moteur de calcul ne puissent jamais diverger.
+const profiles = {};
+profileGroups.forEach(group => {
+    group.profiles.forEach(p => {
+        profiles[p.key] = { label: p.label, price: p.price, optionCost: p.optionCost, desc: p.desc };
+    });
+});
 
 function scrollToSimulator() {
     const el = document.getElementById('booking-funnel');
@@ -851,6 +854,19 @@ function initSimulatorApp() {
         const defaultPostal = funnel.getAttribute('data-default-postal');
         const defaultLat = funnel.getAttribute('data-default-lat');
         const defaultLon = funnel.getAttribute('data-default-lon');
+        const defaultProfile = funnel.getAttribute('data-default-profile');
+
+        // Profil par défaut : les pages villes forcent 'classic' pour que le prix
+        // affiché corresponde exactement à leur forfait (postalPrices = classic).
+        // Les autres pages conservent le défaut global (bébé 3 mois-3 ans).
+        if (defaultProfile && profiles[defaultProfile]) {
+            state.participants[0].type = defaultProfile;
+        }
+
+        // Adresse de référence : évite un premier calcul (et un prix) erroné
+        // avant que l'itinéraire par défaut de la page ne soit résolu.
+        if (defaultCity) state.detectedCity = defaultCity;
+        if (defaultPostal) state.detectedPostal = defaultPostal;
 
         if (defaultLoc === 'home' && defaultCity && defaultPostal && defaultLat && defaultLon) {
             // First render simple HTML UI
