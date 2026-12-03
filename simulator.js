@@ -684,39 +684,195 @@ function getSummaryText() {
     return text;
 }
 
-// Open Fotostudio Modal
+// Données structurées de l'estimation, transmises au formulaire FocusDrive
+function getEstimationData() {
+    try {
+        const totalEl = document.getElementById('total-price');
+        const total = totalEl ? parseInt(String(totalEl.innerText).replace(/[^0-9]/g, ''), 10) || 0 : 0;
+        if (!total) return null;
+
+        const travelEl = document.getElementById('recap-travel-price');
+        const travelLabel = travelEl ? travelEl.innerText.trim() : '';
+        let travel = 0;
+        if (travelLabel.indexOf('+') !== -1) {
+            const match = travelLabel.match(/(\d+)/);
+            if (match) travel = parseInt(match[1], 10) || 0;
+        }
+
+        const zoneEl = document.getElementById('recap-travel-zone');
+        const participants = (state.participants || []).map((p) => {
+            const profile = profiles[p.type] || {};
+            return {
+                label: profile.label || '',
+                option: profile.optionCost || 0
+            };
+        });
+
+        return {
+            version: 1,
+            total: total,
+            city: state.detectedCity || '',
+            postal: state.detectedPostal || '',
+            zone: zoneEl ? zoneEl.innerText.trim() : '',
+            travel: travel,
+            travel_label: travelLabel,
+            persons: (state.participants || []).length,
+            participants: participants
+        };
+    } catch (err) {
+        console.error("Estimation structurée :", err);
+        return null;
+    }
+}
+
+// Open booking modal (FocusDrive integration)
 function openBookingModal() {
     const modal = document.getElementById('booking-modal');
     if (!modal) return;
-    
+
+    const form = document.getElementById('booking-form');
+    const successPanel = document.getElementById('booking-success');
+    const errorBox = document.getElementById('booking-error');
+    if (form) form.classList.remove('hidden');
+    if (successPanel) successPanel.classList.add('hidden');
+    if (errorBox) {
+        errorBox.classList.add('hidden');
+        errorBox.textContent = '';
+    }
+
     try {
-        const messageArea = document.getElementById('form-message');
-        const projectSelect = document.getElementById('form-project-type');
-
-        // Prefill message body with calculated quote details automatically
-        if (messageArea && typeof getSummaryText === 'function') {
-            messageArea.value = `Bonjour Greg,\nJe vous contacte suite à ma simulation sur votre outil d'estimation en ligne. Voici les détails de mes besoins :\n\n${getSummaryText()}\n\nMerci de me recontacter pour bloquer une date.`;
+        // Récapitulatif de l'estimation affiché dans la modale
+        const recapEl = document.getElementById('booking-recap-text');
+        if (recapEl) {
+            const totalEl = document.getElementById('total-price');
+            const total = totalEl ? totalEl.innerText : '—';
+            const first = state.participants[0] ? profiles[state.participants[0].type] : null;
+            const extra = state.participants.length > 1 ? ` (+${state.participants.length - 1} pers.)` : '';
+            recapEl.textContent = `${total} — ${state.detectedCity || '—'}${state.detectedPostal ? ` (${state.detectedPostal})` : ''} — ${first ? first.label : ''}${extra}`;
         }
-        
-        // Map travel inputs to form address if possible
-        const formZip = document.getElementById('form-zipcode');
-        const formCity = document.getElementById('form-city');
 
-        if (formZip && state) formZip.value = state.detectedPostal || "";
-        if (formCity && state) formCity.value = state.detectedCity || "";
-
-        // Mapped CRM Session Type selection automatically (always Domicile)
-        if (projectSelect) {
-            projectSelect.value = "241706"; // Domicile Id
+        // Détail complet de la simulation transmis avec la demande
+        const estimationInput = document.getElementById('booking-estimation');
+        if (estimationInput && typeof getSummaryText === 'function') {
+            estimationInput.value = getSummaryText();
         }
+
+        // Version structurée (affichage propre côté FocusDrive)
+        const estimationDataInput = document.getElementById('booking-estimation-data');
+        if (estimationDataInput) {
+            const estimationData = typeof getEstimationData === 'function' ? getEstimationData() : null;
+            estimationDataInput.value = estimationData ? JSON.stringify(estimationData) : '';
+        }
+
+        // Pré-remplissage à partir du simulateur
+        const typeSelect = document.getElementById('booking-type-demande');
+        if (typeSelect) {
+            const firstType = state.participants[0] ? state.participants[0].type : 'classic';
+            const isBaby = ['newborn', 'baby', 'toddler'].indexOf(firstType) !== -1;
+            typeSelect.value = isBaby ? 'domicile_bebe' : 'domicile_adulte';
+        }
+        const nbInput = document.getElementById('booking-nb-personnes');
+        if (nbInput) nbInput.value = state.participants.length;
+        const zipInput = document.getElementById('booking-code-postal');
+        if (zipInput && state.detectedPostal) zipInput.value = state.detectedPostal;
+        const cityInput = document.getElementById('booking-ville');
+        if (cityInput && state.detectedCity) cityInput.value = state.detectedCity;
+        const dateInput = document.getElementById('booking-date');
+        if (dateInput) dateInput.min = new Date().toISOString().slice(0, 10);
     } catch (err) {
-        console.error("Error setting booking modal form fields:", err);
+        console.error("Pré-remplissage du formulaire de réservation :", err);
     }
 
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
 }
 window.openBookingModal = openBookingModal;
+
+let bookingSubmitting = false;
+
+function escapeBookingText(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+async function submitBookingForm(event) {
+    if (event) event.preventDefault();
+    const form = document.getElementById('booking-form');
+    if (!form || bookingSubmitting) return false;
+
+    const apiUrl = form.getAttribute('data-api-url');
+    if (!apiUrl) return false;
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return false;
+    }
+
+    bookingSubmitting = true;
+    const submitBtn = document.getElementById('booking-submit');
+    const errorBox = document.getElementById('booking-error');
+    const successPanel = document.getElementById('booking-success');
+    const originalBtn = submitBtn ? submitBtn.innerHTML : '';
+
+    if (errorBox) {
+        errorBox.classList.add('hidden');
+        errorBox.textContent = '';
+    }
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        submitBtn.innerHTML = 'Envoi en cours…';
+    }
+
+    // Rafraîchir l'estimation au moment de l'envoi (si le calcul a évolué)
+    const estimationDataInput = document.getElementById('booking-estimation-data');
+    if (estimationDataInput && typeof getEstimationData === 'function') {
+        const estimationData = getEstimationData();
+        estimationDataInput.value = estimationData ? JSON.stringify(estimationData) : '';
+    }
+    const estimationInput = document.getElementById('booking-estimation');
+    if (estimationInput && typeof getSummaryText === 'function') {
+        estimationInput.value = getSummaryText();
+    }
+
+    try {
+        const response = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
+        let data = null;
+        try { data = await response.json(); } catch (e) { /* réponse non JSON */ }
+
+        if (!response.ok || !data || data.ok !== true) {
+            const message = data && data.error ? data.error : `Envoi impossible (erreur ${response.status}).`;
+            throw new Error(message);
+        }
+
+        form.reset();
+        form.classList.add('hidden');
+        if (successPanel) successPanel.classList.remove('hidden');
+        if (typeof window.trackGAEvent === 'function') {
+            window.trackGAEvent('demande_rdv_envoyee', {
+                method: 'focusdrive',
+                city: state.detectedCity || '',
+                postal: state.detectedPostal || ''
+            });
+        }
+    } catch (err) {
+        if (errorBox) {
+            errorBox.innerHTML = '<strong>Votre demande n\'a pas pu être envoyée.</strong> '
+                + escapeBookingText(err && err.message ? err.message : '')
+                + ' <a href="https://studio.elit3.fr/focusdrive/demande-rdv.php?p=5" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Réessayer sur le formulaire complet</a> ou appelez le <a href="tel:+33781757754" class="underline font-semibold">07 81 75 77 54</a>.';
+            errorBox.classList.remove('hidden');
+        }
+    } finally {
+        bookingSubmitting = false;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            submitBtn.innerHTML = originalBtn;
+        }
+    }
+    return false;
+}
+window.submitBookingForm = submitBookingForm;
 
 function closeBookingModal() {
     const modal = document.getElementById('booking-modal');
