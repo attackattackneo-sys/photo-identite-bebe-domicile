@@ -137,3 +137,16 @@ document.addEventListener('keydown', function(e) {
 
 
 
+
+
+// Assistant FAQ — module autonome (aucune dépendance, aucun cookie).
+// Chargé sur toutes les pages de contenu ; les pages de redirection (stubs)
+// n'incluent pas site.js et ne l'affichent donc pas.
+(function () {
+    if (window.__faqAssistantRequested) return;
+    window.__faqAssistantRequested = true;
+    var assistant = document.createElement('script');
+    assistant.src = '/faq-assistant.js?v=1';
+    assistant.async = true;
+    document.head.appendChild(assistant);
+})();
