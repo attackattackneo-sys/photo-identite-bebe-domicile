@@ -1,19 +1,49 @@
 {
-  "cleanUrls": true,
   "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "photo-identite-bebe-domicile.fr" }],
+      "destination": "https://www.photo-identite-bebe-domicile.fr/$1",
+      "permanent": true
+    },
     {
       "source": "/index.html",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentit%C3%A9-en-france",
-      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france",
+      "source": "/contact",
+      "destination": "/#booking-funnel",
+      "permanent": true
+    },
+    {
+      "source": "/rgpd",
+      "destination": "/confidentialite.html",
+      "permanent": true
+    },
+    {
+      "source": "/Prix_Photo_Identite",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/Prix_Photo_Identite/tarifs-au-studio",
+      "destination": "/prix-photo-identite.html",
       "permanent": true
     },
     {
       "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentité-en-france",
-      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france",
+      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentit%C3%A9-en-france",
+      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france.html",
+      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
       "permanent": true
     }
   ],
@@ -21,18 +51,9 @@
     {
       "source": "/(.*)",
       "headers": [
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=31536000; includeSubDomains; preload"
-        },
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
-        }
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains; preload" },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" }
       ]
     }
   ]

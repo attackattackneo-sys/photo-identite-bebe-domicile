@@ -1,16 +1,18 @@
 User-agent: *
 Allow: /
 
-# Sitemap link
-Sitemap: https://photo-identite-bebe-domicile.fr/sitemap.xml
+# Sitemap (version canonique www)
+Sitemap: https://www.photo-identite-bebe-domicile.fr/sitemap.xml
 
-# Prevent indexing of backup files
+# Dossiers techniques et documents internes (non publics)
+Disallow: /docs/
+Disallow: /scripts/
+Disallow: /templates/
+Disallow: /data/
+Disallow: /backup/
+Disallow: /Upload/
+
+# Fichiers de sauvegarde locaux
 Disallow: *.bak
 Disallow: *.tmp
 Disallow: /.DS_Store
-
-# Dossiers techniques (non publics)
-Disallow: /templates/
-Disallow: /scripts/
-Disallow: /data/
-Disallow: /backup/
