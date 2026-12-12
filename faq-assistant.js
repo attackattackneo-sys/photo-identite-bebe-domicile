@@ -81,7 +81,7 @@
             id: 'tarif',
             q: "Quel est le tarif ?",
             kw: "prix tarif cout combien euros deplacement forfait",
-            a: "À partir de 59 € pour une prise de vue (69 € pour bébé), déplacement inclus à Neuilly-sur-Marne. Ailleurs, le supplément dépend de votre commune et s'affiche dans le simulateur avant réservation, sans frais cachés.",
+            a: "Forfait domicile par zone, déplacement inclus : 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € ou 125 € selon la distance, 150 € à Paris. Personne supplémentaire : +15 €. Au studio, la grille par âge s'applique (dès 10 €).",
             links: [
                 ["Grille tarifaire 2026", "/prix-photo-identite.html"],
                 ["Calculer mon tarif", "/#booking-funnel"]

@@ -100,59 +100,83 @@ function removeClass(id, cls) {
     if (el) el.classList.remove(cls);
 }
 
-// Original financial config structure
+// ---------------------------------------------------------------------------
+// MODELE TARIFAIRE A DOMICILE — GRILLE PAR ZONES (reference proprietaire)
+//   Zone 1 Neuilly-sur-Marne............... 59 EUR
+//   Zone 2 communes limitrophes............ 79 EUR
+//   Zone 3 93/94/77 a moins de 7 km........ 95 EUR
+//   Zone 4 77/94/93 a 7 km et plus........ 125 EUR
+//   Zone 5 Paris.......................... 150 EUR
+//   Personne supplementaire............... +15 EUR
+// Deplacement inclus dans chaque forfait, aucun supplement d'age.
+// Le modele studio (prix par age) reste disponible pour les seances au studio.
+// Toute modification doit etre repercutee dans data/communes.json (pages villes).
+// ---------------------------------------------------------------------------
 const config = {
-    // ---- MODELE TARIFAIRE (arbitrage proprietaire du 6 octobre 2026) -------------
-    // Prix = 59 EUR = tarif minimum de déplacement à domicile
-    // (inclut le déplacement minimum ; pas de facturation horaire)
-    //      + supplement de profil (technicite : bebe, nourrisson, e-photo)
-    //      + deplacement = km A/R x 0,40 EUR + minutes A/R x 35 EUR/h + stationnement
-    // Toute modification doit etre repercutee dans data/communes.json (pages villes).
-    // -----------------------------------------------------------------------------
-    "priceStudio": 59,           // forfait minimum à domicile (ex-"prix de base")
-    "travelPerKm": 0.40,         // cout vehicule au km (carburant, usure, assurance, decote)
-    "travelPerHour": 35,         // valorisation du temps de trajet (59 % du tarif de pose)
-    "parkingParis": 20,          // stationnement intra-muros (cout reel)
-    // Stationnement reel par code postal (Paris + 92 ouest). Source : data/communes.json.
-    "parkingByPostal": {
-        "75000": 20, "92000": 20, "92100": 20, "92110": 20, "92200": 20,
-        "92300": 20, "92400": 20, "92500": 20, "92600": 20, "92800": 20,
-    },
-    "freeTravelPostal": "93330", // seule commune sans frais de deplacement : le siege
-    "roundUpTo": 10,             // arrondi commercial du deplacement (paliers de 10 EUR)
-    "priceExtraPers": 20,
+    "priceExtraPers": 15,
+    "seuilKm": 7,
+    // Communes limitrophes de Neuilly-sur-Marne (INSEE) : Gagny, Noisy-le-Grand,
+    // Rosny-sous-Bois, Villemomble, Bry-sur-Marne, Gournay-sur-Marne,
+    // Neuilly-Plaisance. Seules 4 ont une page dediee sur le site.
+    "limitrophes": ["93220", "93160", "93110", "93250", "94370", "93460", "93360"],
+    "departementsZones": ["93", "94", "77"],
+    // Forfaits domicile pour les communes couvertes par la grille.
     "postalPrices": {
-        "75000": 129,
-        "77500": 79,
-        "77600": 99,
-        "78000": 149,
-        "78100": 149,
-        "92000": 149,
-        "92100": 139,
-        "92110": 129,
-        "92200": 139,
-        "92300": 129,
-        "92400": 139,
-        "92500": 149,
-        "92600": 129,
-        "92800": 139,
-        "93100": 89,
-        "93110": 79,
-        "93160": 69,
-        "93200": 109,
-        "93220": 69,
-        "93250": 69,
-        "93270": 89,
         "93330": 59,
-        "93600": 99,
-        "94000": 99,
-        "94100": 89,
-        "94120": 79,
-        "94130": 79,
-        "94300": 89,
-        "94500": 79,
+        "93220": 79, "93160": 79, "93110": 79, "93250": 79,
+        "77500": 95, "94130": 95, "94120": 95, "94500": 95,
+        "93100": 125, "94300": 125, "94100": 125, "94000": 125,
+        "93200": 125, "93600": 125, "93270": 125, "77600": 125,
+        "75000": 150
+    },
+    "zoneLabels": {
+        59: "Neuilly-sur-Marne (93330) — déplacement inclus",
+        79: "Commune limitrophe de Neuilly-sur-Marne — déplacement inclus",
+        95: "93/94/77 à moins de 7 km — déplacement inclus",
+        125: "77/94/93 à 7 km et plus — déplacement inclus",
+        150: "Paris — déplacement inclus"
+    },
+    // Repli par nom de commune (adresse sans code postal renvoye par le geocodeur).
+    "cityPrices": {
+        "neuilly-sur-marne": 59,
+        "gagny": 79, "noisy-le-grand": 79, "rosny-sous-bois": 79, "villemomble": 79,
+        "bry-sur-marne": 79, "gournay-sur-marne": 79, "neuilly-plaisance": 79,
+        "chelles": 95, "nogent-sur-marne": 95, "fontenay-sous-bois": 95, "champigny-sur-marne": 95,
+        "montreuil": 125, "vincennes": 125, "saint-maur-des-fosses": 125, "creteil": 125,
+        "saint-denis": 125, "aulnay-sous-bois": 125, "sevran": 125, "bussy-saint-georges": 125,
+        "paris": 150
     }
 };
+
+// Determine le forfait domicile d'une adresse.
+// Retourne { price, label } ; price === null => tarif sur devis par telephone.
+function getZoneInfo(postal, city, distanceKm) {
+    const cp = String(postal || '').trim();
+    const cityNorm = String(city || '').toLowerCase();
+    const known = config.postalPrices[cp];
+    if (known !== undefined) {
+        return { price: known, label: config.zoneLabels[known] };
+    }
+    if (cp.indexOf('75') === 0 || /^paris\b/.test(cityNorm)) {
+        return { price: 150, label: config.zoneLabels[150] };
+    }
+    const cityKey = cityNorm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-');
+    const knownCity = config.cityPrices[cityKey];
+    if (knownCity !== undefined) {
+        return { price: knownCity, label: config.zoneLabels[knownCity] };
+    }
+    const dept = cp.slice(0, 2);
+    if (config.departementsZones.indexOf(dept) !== -1 && distanceKm > 0) {
+        if (distanceKm < config.seuilKm) {
+            return { price: 95, label: config.zoneLabels[95] };
+        }
+        return { price: 125, label: config.zoneLabels[125] };
+    }
+    return {
+        price: null,
+        label: "Hors zones publiées — tarif sur devis par téléphone"
+    };
+}
 
 // System states
 let state = {
@@ -164,10 +188,10 @@ let state = {
     detectedPostal: "93330",
     detectedCity: "Neuilly-sur-Marne",
     participants: [
-        // Défaut global : bébé 3 mois-3 ans, pour que l'estimation initiale (69 €)
-        // corresponde au prix d'appel « dès 69 € » des pages d'accueil. Les pages
-        // villes surchargent ce choix avec data-default-profile="classic".
-        { id: 1, type: 'toddler' }
+        // Defaut global : profil classique pour que l'estimation initiale
+        // corresponde au forfait de la zone de Neuilly-sur-Marne (59 EUR).
+        // Les pages villes surchargent ce choix avec data-default-profile="classic".
+        { id: 1, type: 'classic' }
     ]
 };
 
@@ -179,16 +203,16 @@ const profileGroups = [
     {
         groupLabel: "👶 Bébés & Nourrissons",
         profiles: [
-            { key: 'newborn', label: "Nourrisson (3 jours à 1 mois)", price: 30, optionCost: 30, desc: "Prise de vue au rythme du nouveau-né" },
+            { key: 'newborn', label: "Nourrisson (-1 mois)", price: 30, optionCost: 30, desc: "Prise de vue au rythme du nouveau-né" },
             { key: 'baby', label: "Bébé (1 à 3 mois)", price: 25, optionCost: 20, desc: "Prise de vue adaptée au rythme de bébé" },
-            { key: 'toddler', label: "Bébé (3 mois à 3 ans)", price: 20, optionCost: 10, desc: "Prise de vue adaptée à la motricité de l'enfant" }
+            { key: 'toddler', label: "Bébé/Enfant (3 mois à 3 ans)", price: 20, optionCost: 10, desc: "Prise de vue adaptée à la motricité de l'enfant" }
         ]
     },
     {
-        groupLabel: "👤 Enfants & Adultes (+3 ans)",
+        groupLabel: "👤 Enfants & Adultes (+4 ans)",
         profiles: [
-            { key: 'classic', label: "Adulte / Enfant +3 ans (Classique)", price: 10, optionCost: 0, desc: "Planche de 6 photos" },
-            { key: 'ants', label: "Adulte / Enfant +3 ans (ANTS e-photo)", price: 15, optionCost: 10, desc: "Planche + Code e-photo" }
+            { key: 'classic', label: "Adulte / Enfant +4 ans (Classique)", price: 10, optionCost: 0, desc: "Planche de 6 photos" },
+            { key: 'ants', label: "Adulte / Enfant +4 ans (ANTS e-photo)", price: 15, optionCost: 10, desc: "Planche + Code e-photo" }
         ]
     },
     {
@@ -350,8 +374,8 @@ async function selectAddress(lat, lon, city, postcode, displayName) {
 
             state.detectedDistance = distanceKm;
             state.detectedDuration = durationMin;
-            state.detectedPostal = postcode || "75000";
-            state.detectedCity = city || "Paris";
+            state.detectedPostal = postcode || "";
+            state.detectedCity = city || "";
 
             // Update UI info badge
             if (infoBox) infoBox.innerHTML = `
@@ -372,8 +396,8 @@ async function selectAddress(lat, lon, city, postcode, displayName) {
 
             state.detectedDistance = dist;
             state.detectedDuration = estDur;
-            state.detectedPostal = postcode || "75000";
-            state.detectedCity = city || "Paris";
+            state.detectedPostal = postcode || "";
+            state.detectedCity = city || "";
 
             if (infoBox) infoBox.innerHTML = `
                 <div class="flex items-center justify-between text-dark">
@@ -393,8 +417,8 @@ async function selectAddress(lat, lon, city, postcode, displayName) {
         const estDur = Math.ceil(dist * 2);
         state.detectedDistance = dist;
         state.detectedDuration = estDur;
-        state.detectedPostal = postcode || "75000";
-        state.detectedCity = city || "Paris";
+        state.detectedPostal = postcode || "";
+        state.detectedCity = city || "";
         
         if (infoBox) infoBox.innerHTML = `
             <div class="flex items-center justify-between text-dark">
@@ -492,8 +516,6 @@ function renderParticipantsUI() {
 // Core Mathematical Calculation Engine
 function runIDCalculation() {
     let finalPrice = 0;
-    let travelCost = 0;
-    let travelZoneName = "";
 
     const recapPeopleList = document.getElementById('recap-people-list');
     if (!recapPeopleList) return;
@@ -515,78 +537,45 @@ function runIDCalculation() {
     } else {
         setText('recap-location-type', "À Domicile (Chez vous)");
 
-        const firstParticipant = state.participants[0];
-        const firstProfile = profiles[firstParticipant.type];
-        
-        // Base cost at domicile is 59€
-        finalPrice += config.priceStudio; 
+        // Grille par zones : forfait unique par adresse + 15 EUR par personne
+        // supplementaire. Aucun supplement d'age a domicile.
+        const zone = getZoneInfo(state.detectedPostal, state.detectedCity, state.detectedDistance);
 
-        const firstLine = document.createElement('div');
-        firstLine.className = "flex justify-between items-baseline text-gray-600";
-        if (firstProfile.optionCost > 0) {
-            firstLine.innerHTML = `<span>👤 Prise de vue principale (${firstProfile.label}) :</span> <strong class="text-dark">59 € <span class="text-brand">+${firstProfile.optionCost} €</span></strong>`;
-            finalPrice += firstProfile.optionCost;
+        if (zone.price === null) {
+            const line = document.createElement('div');
+            line.className = "flex justify-between items-baseline text-gray-600";
+            line.innerHTML = `<span>Forfait domicile :</span> <strong class="text-dark">Sur devis</strong>`;
+            recapPeopleList.appendChild(line);
+
+            setText('recap-travel-zone', zone.label);
+            setText('recap-travel-price', 'Par téléphone');
+            finalPrice = null;
         } else {
-            firstLine.innerHTML = `<span>👤 Prise de vue principale (${firstProfile.label}) :</span> <strong class="text-dark">59 €</strong>`;
-        }
-        recapPeopleList.appendChild(firstLine);
+            const zoneShort = zone.label.split(' — ')[0];
+            const extraCount = state.participants.length - 1;
 
-        // For extra people beyond the first one
-        if (state.participants.length > 1) {
-            for (let i = 1; i < state.participants.length; i++) {
-                const nextPart = state.participants[i];
-                const nextProfile = profiles[nextPart.type];
-                
-                let personCost = config.priceExtraPers + nextProfile.optionCost; // 15€ + specific profile cost
-                finalPrice += personCost;
+            const firstLine = document.createElement('div');
+            firstLine.className = "flex justify-between items-baseline text-gray-600";
+            firstLine.innerHTML = `<span>Forfait domicile (${zoneShort}) :</span> <strong class="text-dark">${zone.price} €</strong>`;
+            recapPeopleList.appendChild(firstLine);
 
+            if (extraCount > 0) {
+                const extraCost = extraCount * config.priceExtraPers;
                 const line = document.createElement('div');
                 line.className = "flex justify-between items-baseline text-gray-600";
-                line.innerHTML = `<span>👤 Personne sup. (${nextProfile.label}) :</span> <strong class="text-dark">${personCost} €</strong>`;
+                line.innerHTML = `<span>Personne(s) supplémentaire(s) (${extraCount}) :</span> <strong class="text-dark">+${extraCost} €</strong>`;
                 recapPeopleList.appendChild(line);
             }
+
+            finalPrice = zone.price + extraCount * config.priceExtraPers;
+            setText('recap-travel-zone', zone.label);
+            setText('recap-travel-price', 'Inclus dans le forfait');
         }
-
-        // Domicile travel calculations based on GPS detected coordinates
-        const normalizedCity = state.detectedCity.toLowerCase();
-        const normalizedPostal = state.detectedPostal;
-
-        const forfaitPostal = config.postalPrices[normalizedPostal];
-        const isNeuilly = normalizedCity.includes("neuilly-sur-marne") || normalizedPostal === "93330";
-
-        if (forfaitPostal !== undefined) {
-            // Forfait direct : le prix affiché sur la page ville et le prix calculé
-            // ici proviennent de la même donnée (data/communes.json). Aucun écart possible.
-            travelCost = forfaitPostal - config.priceStudio;
-            travelZoneName = `${state.detectedCity} (${normalizedPostal}) — forfait déplacement inclus`;
-        } else if (isNeuilly || state.detectedDistance === 0) {
-            // Siège (déplacement inclus) ou itinéraire non calculé : aucun supplément appliqué
-            travelCost = 0;
-            travelZoneName = isNeuilly
-                ? "Neuilly-sur-Marne (93330) — déplacement inclus"
-                : "Déplacement inclus (itinéraire non calculé)";
-        } else {
-            // Meme modele que les forfaits : km A/R + temps de trajet A/R + stationnement
-            const isParisZone = normalizedPostal.startsWith("75") || normalizedCity.includes("paris");
-            const parking = config.parkingByPostal[normalizedPostal] !== undefined
-                ? config.parkingByPostal[normalizedPostal]
-                : (isParisZone ? config.parkingParis : 0);
-            const travelRaw = (state.detectedDistance * 2 * config.travelPerKm)
-                            + ((state.detectedDuration * 2 / 60) * config.travelPerHour)
-                            + parking;
-            travelCost = Math.ceil(travelRaw / config.roundUpTo) * config.roundUpTo;
-            travelZoneName = `${state.detectedCity} (${state.detectedDistance.toFixed(1)} km et ${state.detectedDuration} min par trajet)`;
-        }
-
-        finalPrice += travelCost;
-
-        setText('recap-travel-zone', travelZoneName);
-        setText('recap-travel-price', travelCost === 0 ? "Offert" : `+${travelCost} €`);
     }
 
-    const formattedTotal = `${finalPrice} €`;
+    const formattedTotal = finalPrice === null ? "Sur devis" : `${finalPrice} €`;
     setText('total-price', formattedTotal);
-    setText('sticky-price', formattedTotal);
+    setText('sticky-price', finalPrice === null ? "Sur devis" : `${finalPrice} € à domicile`);
 
     if (typeof window.trackSimulatorEstimate === 'function') {
         window.trackSimulatorEstimate(state.detectedCity, state.detectedPostal, finalPrice, state.detectedDistance, state.detectedDuration);
@@ -613,16 +602,22 @@ function renderCheckoutButtons() {
             </button>
         `;
     } else {
-        // DOMICILE TUNNELS: WhatsApp & Dynamic lead Form popup
+        // DOMICILE : la reservation se fait par telephone (Fotostudio ne propose
+        // que les seances au studio en ligne). WhatsApp et le formulaire restent
+        // des canaux de contact secondaires.
         container.innerHTML = `
-            <button type="button" onclick="triggerWhatsAppBooking()" class="w-full bg-[#25D366] hover:bg-[#20ba59] active:scale-98 text-white font-bold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-md shadow-emerald-600/10 min-h-[44px]">
-                <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i> Réserver par WhatsApp (Rapide)
+            <a href="tel:+33781757754" class="w-full bg-brand hover:bg-orange-600 active:scale-98 text-white font-bold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-md shadow-brand/10 min-h-[44px]">
+                <i data-lucide="phone" class="w-4 h-4 shrink-0"></i> Réserver à domicile : 07 81 75 77 54
+            </a>
+            <p class="text-[10px] text-gray-500 text-center leading-relaxed">Fotostudio ne propose que les séances au studio en ligne. Pour une séance à domicile, la réservation se fait par téléphone.</p>
+            <button type="button" onclick="triggerWhatsAppBooking()" class="w-full bg-[#25D366] hover:bg-[#20ba59] active:scale-98 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-sm min-h-[44px]">
+                <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i> Poser une question sur WhatsApp
             </button>
             ${document.getElementById('booking-modal')
-                ? `<button type="button" onclick="openBookingModal()" class="w-full bg-brand hover:bg-orange-600 active:scale-98 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-sm min-h-[44px]">
-                <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i> Faire une demande de créneau
+                ? `<button type="button" onclick="openBookingModal()" class="w-full bg-white border border-gray-200 text-dark hover:border-brand font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-sm min-h-[44px]">
+                <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i> Demander un créneau (formulaire)
             </button>`
-                : `<a href="/#booking-funnel" class="w-full bg-brand hover:bg-orange-600 active:scale-98 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-sm min-h-[44px]">
+                : `<a href="/#booking-funnel" class="w-full bg-white border border-gray-200 text-dark hover:border-brand font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-sm min-h-[44px]">
                 <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i> Demander un créneau
             </a>`}
         `;
@@ -647,34 +642,23 @@ function getSummaryText() {
             });
         }
     } else {
-        let zoneEl = document.getElementById('recap-travel-zone');
-        let zonePriceEl = document.getElementById('recap-travel-price');
-        let zone = zoneEl ? zoneEl.innerText : (state.calculatedTravelZone || "Neuilly-sur-Marne");
-        let zonePrice = zonePriceEl ? zonePriceEl.innerText : "Inclus";
+        const zone = getZoneInfo(state.detectedPostal, state.detectedCity, state.detectedDistance);
         text += `- Lieu : À Domicile (Chez vous)\n`;
-        text += `- Déplacement : ${zone} (${zonePrice})\n`;
-        if (state.detectedDistance > 0) {
-            text += `- Itinéraire GPS : ${state.detectedDistance.toFixed(1)} km (~${state.detectedDuration} min)\n`;
+        text += `- Forfait zone : ${zone.price === null ? 'Sur devis (par téléphone)' : `${zone.price} €`} — ${zone.label}\n`;
+        if (state.participants && state.participants.length > 1) {
+            text += `- Personne(s) supplémentaire(s) : +${(state.participants.length - 1) * config.priceExtraPers} €\n`;
         }
-        text += `- Nombre de sujets : ${state.participants ? state.participants.length : 1}\n`;
-        
-        // First participant
-        if (state.participants && state.participants.length > 0) {
-            const firstProfile = profiles[state.participants[0].type];
-            if (firstProfile) {
-                text += `  • Sujet 1 (Principal) : ${firstProfile.label} ➔ 59 €${firstProfile.optionCost > 0 ? ` (+ option ${firstProfile.optionCost} €)` : ''}\n`;
-            }
-            
-            // Extra participants
-            if (state.participants.length > 1) {
-                for (let i = 1; i < state.participants.length; i++) {
-                    const nextProfile = profiles[state.participants[i].type];
-                    if (nextProfile) {
-                        let personCost = (config.priceExtraPers || 15) + (nextProfile.optionCost || 0);
-                        text += `  • Sujet ${i + 1} (Supplémentaire) : ${nextProfile.label} ➔ ${personCost} €\n`;
-                    }
+        text += `- Nombre de personnes : ${state.participants ? state.participants.length : 1}\n`;
+        if (state.participants) {
+            state.participants.forEach((p, idx) => {
+                const profile = profiles[p.type];
+                if (profile) {
+                    text += `  • Personne ${idx + 1} : ${profile.label}\n`;
                 }
-            }
+            });
+        }
+        if (zone.price === null) {
+            text += `- Tarif sur devis : appeler le 07 81 75 77 54.\n`;
         }
     }
 
@@ -688,34 +672,29 @@ function getSummaryText() {
 function getEstimationData() {
     try {
         const totalEl = document.getElementById('total-price');
-        const total = totalEl ? parseInt(String(totalEl.innerText).replace(/[^0-9]/g, ''), 10) || 0 : 0;
-        if (!total) return null;
+        const totalRaw = totalEl ? totalEl.innerText : '0';
+        const total = parseInt(String(totalRaw).replace(/[^0-9]/g, ''), 10) || 0;
 
-        const travelEl = document.getElementById('recap-travel-price');
-        const travelLabel = travelEl ? travelEl.innerText.trim() : '';
-        let travel = 0;
-        if (travelLabel.indexOf('+') !== -1) {
-            const match = travelLabel.match(/(\d+)/);
-            if (match) travel = parseInt(match[1], 10) || 0;
-        }
+        const zone = getZoneInfo(state.detectedPostal, state.detectedCity, state.detectedDistance);
 
-        const zoneEl = document.getElementById('recap-travel-zone');
         const participants = (state.participants || []).map((p) => {
             const profile = profiles[p.type] || {};
             return {
                 label: profile.label || '',
-                option: profile.optionCost || 0
+                option: 0
             };
         });
 
         return {
-            version: 1,
+            version: 2,
             total: total,
+            total_label: String(totalRaw).trim(),
             city: state.detectedCity || '',
             postal: state.detectedPostal || '',
-            zone: zoneEl ? zoneEl.innerText.trim() : '',
-            travel: travel,
-            travel_label: travelLabel,
+            zone: zone.label,
+            travel: 0,
+            travel_label: 'Inclus dans le forfait',
+            price_on_quote: zone.price === null,
             persons: (state.participants || []).length,
             participants: participants
         };
@@ -859,7 +838,7 @@ async function submitBookingForm(event) {
         if (errorBox) {
             errorBox.innerHTML = '<strong>Votre demande n\'a pas pu être envoyée.</strong> '
                 + escapeBookingText(err && err.message ? err.message : '')
-                + ' <a href="https://studio.elit3.fr/focusdrive/demande-rdv.php?p=5" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Réessayer sur le formulaire complet</a> ou appelez le <a href="tel:+33781757754" class="underline font-semibold">07 81 75 77 54</a>.';
+                + ' <a href="tel:+33781757754" class="underline font-semibold">Appelez le 07 81 75 77 54</a> pour réserver votre créneau à domicile.';
             errorBox.classList.remove('hidden');
         }
     } finally {
