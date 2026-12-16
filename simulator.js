@@ -247,27 +247,35 @@ let state = {
 let participantCounter = 1;
 let searchTimeout = null;
 
-// Groupes de profils et tarifs classés par âges et par types
+// Groupes de profils et tarifs classés par âges et par types.
+// "supplement" = supplément appliqué à domicile (par personne concernée).
+// "price" = tarif studio (le supplément domicile ne s'applique pas au studio).
 const profileGroups = [
     {
-        groupLabel: "👶 Bébés & Nourrissons",
+        groupLabel: "👶 Bébés & Nouveau-nés",
         profiles: [
-            { key: 'newborn', label: "Nourrisson (-1 mois)", price: 30, optionCost: 30, desc: "Prise de vue au rythme du nouveau-né" },
-            { key: 'baby', label: "Bébé (1 à 3 mois)", price: 25, optionCost: 20, desc: "Prise de vue adaptée au rythme de bébé" },
-            { key: 'toddler', label: "Bébé/Enfant (3 mois à 3 ans)", price: 20, optionCost: 10, desc: "Prise de vue adaptée à la motricité de l'enfant" }
+            { key: 'newborn', label: "Nouveau-né (-1 mois)", price: 30, optionCost: 30, supplement: 30, supplementLabel: "nouveau-né", desc: "Prise de vue au rythme du nouveau-né" },
+            { key: 'baby', label: "Bébé (1 à 3 mois)", price: 25, optionCost: 20, supplement: 0, supplementLabel: "", desc: "Prise de vue adaptée au rythme de bébé" },
+            { key: 'toddler', label: "Bébé/Enfant (3 mois à 3 ans)", price: 20, optionCost: 10, supplement: 0, supplementLabel: "", desc: "Prise de vue adaptée à la motricité de l'enfant" }
         ]
     },
     {
         groupLabel: "👤 Enfants & Adultes (+4 ans)",
         profiles: [
-            { key: 'classic', label: "Adulte / Enfant +4 ans (Classique)", price: 10, optionCost: 0, desc: "Planche de 6 photos" },
-            { key: 'ants', label: "Adulte / Enfant +4 ans (ANTS e-photo)", price: 15, optionCost: 10, desc: "Planche + Code e-photo" }
+            { key: 'classic', label: "Adulte / Enfant +4 ans (Classique)", price: 10, optionCost: 0, supplement: 0, supplementLabel: "", desc: "Planche de 6 photos" },
+            { key: 'ants', label: "Adulte / Enfant +4 ans (ANTS e-photo)", price: 15, optionCost: 10, supplement: 0, supplementLabel: "", desc: "Planche + Code e-photo" }
+        ]
+    },
+    {
+        groupLabel: "♿ Personnes à mobilité réduite",
+        profiles: [
+            { key: 'pmr', label: "Personne à mobilité réduite (PMR)", price: 10, optionCost: 0, supplement: 20, supplementLabel: "PMR", desc: "Prise de vue au lit, en fauteuil ou avec aide à la mobilité" }
         ]
     },
     {
         groupLabel: "🌍 International & Spécifique",
         profiles: [
-            { key: 'visa', label: "Visas Internationaux (USA, Inde, etc.)", price: 15, optionCost: 10, desc: "Format 5x5 cm / Spécifique" }
+            { key: 'visa', label: "Visas Internationaux (USA, Inde, etc.)", price: 15, optionCost: 10, supplement: 0, supplementLabel: "", desc: "Format 5x5 cm / Spécifique" }
         ]
     }
 ];
@@ -277,9 +285,18 @@ const profileGroups = [
 const profiles = {};
 profileGroups.forEach(group => {
     group.profiles.forEach(p => {
-        profiles[p.key] = { label: p.label, price: p.price, optionCost: p.optionCost, desc: p.desc };
+        profiles[p.key] = {
+            label: p.label, price: p.price, optionCost: p.optionCost,
+            supplement: p.supplement || 0, supplementLabel: p.supplementLabel || '', desc: p.desc
+        };
     });
 });
+
+// Supplément domicile d'une personne (nouveau-né +30 EUR, PMR +20 EUR, sinon 0).
+function getParticipantSupplement(participant) {
+    const profile = participant ? profiles[participant.type] : null;
+    return profile && profile.supplement ? profile.supplement : 0;
+}
 
 function scrollToSimulator() {
     const el = document.getElementById('booking-funnel');
@@ -535,7 +552,8 @@ function renderParticipantsUI() {
             selectOptions += `<optgroup label="${group.groupLabel}">`;
             group.profiles.forEach(item => {
                 const isSelected = p.type === item.key ? 'selected' : '';
-                selectOptions += `<option value="${item.key}" ${isSelected}>${item.label}</option>`;
+                const optionLabel = item.supplement ? `${item.label} — +${item.supplement} € à domicile` : item.label;
+                selectOptions += `<option value="${item.key}" ${isSelected}>${optionLabel}</option>`;
             });
             selectOptions += `</optgroup>`;
         });
@@ -589,6 +607,7 @@ function runIDCalculation() {
         const zone = getZoneInfo(state.detectedPostal, state.detectedCity, state.detectedDistance);
         const extraCount = state.participants.length - 1;
         const extraCost = extraCount * config.priceExtraPers;
+        const supplementTotal = state.participants.reduce((sum, p) => sum + getParticipantSupplement(p), 0);
         const travelRow = document.getElementById('recap-travel-row');
         const travelLabel = travelRow ? travelRow.querySelector('span') : null;
 
@@ -597,6 +616,17 @@ function runIDCalculation() {
             line.className = "flex justify-between items-baseline text-gray-600";
             line.innerHTML = `<span>${label}</span> <strong class="${strongClass || 'text-dark'}">${value}</strong>`;
             recapPeopleList.appendChild(line);
+        }
+
+        // Suppléments par personne concernée (nouveau-né +30 €, PMR +20 €).
+        function addSupplementLines() {
+            state.participants.forEach((p) => {
+                const supp = getParticipantSupplement(p);
+                if (supp > 0) {
+                    const profile = profiles[p.type] || {};
+                    addRecapLine(`Supplément ${profile.supplementLabel || profile.label || ''} :`, `+${supp} €`);
+                }
+            });
         }
 
         if (zone.kind === 'fallback') {
@@ -613,10 +643,11 @@ function runIDCalculation() {
                 addRecapLine(`Prise de vue ${config.horsGrille.priseDeVueMinutes} min :`, formatEuro(fb.priseDeVue));
                 addRecapLine('Sous-total :', formatEuro(fb.raw));
                 addRecapLine('Arrondi (multiple de 5 €) :', `${fb.total} €`);
+                addSupplementLines();
                 if (extraCount > 0) {
                     addRecapLine(`Personne(s) supplémentaire(s) (${extraCount}) :`, `+${extraCost} €`);
                 }
-                finalPrice = fb.total + extraCost;
+                finalPrice = fb.total + extraCost + supplementTotal;
                 setText('recap-travel-zone', `Hors grille — ${fb.km.toFixed(1).replace('.', ',')} km / ${fb.mn.toFixed(0)} min aller`);
                 setText('recap-travel-price', 'Voir détail');
                 if (travelLabel) travelLabel.textContent = 'Calcul hors grille :';
@@ -624,10 +655,11 @@ function runIDCalculation() {
                 // Estimation de la commune avant resolution de l'itineraire
                 // (evite un "Sur devis" clignotant sur les pages 92/78).
                 addRecapLine('Forfait hors grille (estimation) :', `${estimate} €`);
+                addSupplementLines();
                 if (extraCount > 0) {
                     addRecapLine(`Personne(s) supplémentaire(s) (${extraCount}) :`, `+${extraCost} €`);
                 }
-                finalPrice = estimate + extraCost;
+                finalPrice = estimate + extraCost + supplementTotal;
                 setText('recap-travel-zone', 'Hors grille — calcul au kilomètre (aller simple)');
                 setText('recap-travel-price', 'Estimation');
                 if (travelLabel) travelLabel.textContent = 'Calcul hors grille :';
@@ -640,13 +672,14 @@ function runIDCalculation() {
             }
         } else {
             // Grille par zones : forfait unique par adresse + 15 EUR par personne
-            // supplementaire. Aucun supplement d'age a domicile.
+            // supplementaire + supplements nouveau-ne / PMR par personne concernee.
             const zoneShort = zone.label.split(' — ')[0];
             addRecapLine(`Forfait domicile (${zoneShort}) :`, `${zone.price} €`);
+            addSupplementLines();
             if (extraCount > 0) {
                 addRecapLine(`Personne(s) supplémentaire(s) (${extraCount}) :`, `+${extraCost} €`);
             }
-            finalPrice = zone.price + extraCost;
+            finalPrice = zone.price + extraCost + supplementTotal;
             setText('recap-travel-zone', zone.label);
             setText('recap-travel-price', 'Inclus dans le forfait');
             if (travelLabel) travelLabel.textContent = 'Forfait zone :';
@@ -747,6 +780,15 @@ function getSummaryText() {
             text += `- Forfait zone : ${zone.price} € — ${zone.label}\n`;
         }
 
+        if (state.participants) {
+            state.participants.forEach((p) => {
+                const supp = getParticipantSupplement(p);
+                if (supp > 0) {
+                    const profile = profiles[p.type] || {};
+                    text += `- Supplément ${profile.supplementLabel || profile.label || ''} : +${supp} €\n`;
+                }
+            });
+        }
         if (extraCount > 0) {
             text += `- Personne(s) supplémentaire(s) : +${extraCount * config.priceExtraPers} €\n`;
         }
@@ -781,16 +823,18 @@ function getEstimationData() {
         const isQuote = isFallback && !hasRoute && estimate === undefined;
         const fb = isFallback && hasRoute ? getFallbackInfo(state.detectedDistance, state.detectedDuration) : null;
 
+        const supplementsTotal = (state.participants || []).reduce((sum, p) => sum + getParticipantSupplement(p), 0);
         const participants = (state.participants || []).map((p) => {
             const profile = profiles[p.type] || {};
             return {
                 label: profile.label || '',
-                option: 0
+                option: profile.supplement || 0,
+                supplement: profile.supplement || 0
             };
         });
 
         return {
-            version: 3,
+            version: 4,
             total: total,
             total_label: String(totalRaw).trim(),
             city: state.detectedCity || '',
@@ -800,6 +844,7 @@ function getEstimationData() {
             travel: 0,
             travel_label: isFallback ? 'Calcul au kilomètre' : 'Inclus dans le forfait',
             price_on_quote: isQuote,
+            supplements_total: supplementsTotal,
             fallback: fb ? {
                 forfait: fb.forfait,
                 distance_km: fb.km,
