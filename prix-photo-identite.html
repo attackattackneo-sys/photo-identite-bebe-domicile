@@ -80,7 +80,7 @@
           "name": "Quels sont les frais de déplacement appliqués ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Le déplacement est inclus dans le forfait de chaque zone : aucun supplément kilométrique ou horaire n'est ajouté. Forfait de 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € dans la zone 93/94/77 à moins de 7 km, 125 € au-delà, 150 € à Paris. Personne supplémentaire : +15 €."
+            "text": "Le déplacement est inclus dans le forfait de chaque zone : aucun supplément kilométrique ou horaire n'est ajouté. Forfait de 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € dans la zone 93/94/77 à moins de 7 km, 125 € au-delà, 150 € à Paris. Personne supplémentaire : +15 €. Hors grille (92, 78, 91, 95…) : tarif calculé au kilomètre (59 € + 0,80 €/km + 0,75 €/min de trajet + 33,75 € de prise de vue, arrondi au multiple de 5 €)."
           }
         },
         {
@@ -96,7 +96,7 @@
           "name": "Le tarif bébé s'applique-t-il aux nourrissons dès la naissance ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Oui. À domicile, le tarif ne dépend pas de l'âge : il dépend uniquement de la zone (forfait déplacement inclus). Au studio, la grille par âge s'applique : nourrisson (-1 mois) 30 €, bébé 1-3 mois 25 €, bébé/enfant 3 mois-3 ans 20 €, classique +4 ans 10 €, ANTS 15 €, titre de séjour 15 €."
+            "text": "Oui. À domicile, le tarif ne dépend pas de l'âge : il dépend de la zone (forfait déplacement inclus) ou de la distance pour les adresses hors grille (calcul au kilomètre). Au studio, la grille par âge s'applique : nourrisson (-1 mois) 30 €, bébé 1-3 mois 25 €, bébé/enfant 3 mois-3 ans 20 €, classique +4 ans 10 €, ANTS 15 €, titre de séjour 15 €."
           }
         }
       ]
@@ -259,7 +259,7 @@
             </h1>
             
             <div class="bg-gray-900/50 backdrop-blur-md p-6 rounded-2xl inline-block text-sm md:text-base text-left max-w-3xl mb-8 border border-white/10 text-gray-100 shadow-2xl leading-relaxed">
-                <p>Découvrez nos tarifs pour photos d'identité officielles <strong>au studio</strong> et <strong>à domicile</strong> en Île-de-France. À domicile, le tarif dépend uniquement de la zone, <strong>déplacement inclus</strong> : 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € ou 125 € selon la distance, 150 € à Paris. Personne supplémentaire : +15 €. Planches papier et code e-photo remis sur place.</p>
+                <p>Découvrez nos tarifs pour photos d'identité officielles <strong>au studio</strong> et <strong>à domicile</strong> en Île-de-France. À domicile, le tarif est un forfait par zone, <strong>déplacement inclus</strong> : 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € ou 125 € selon la distance, 150 € à Paris ; hors grille, il est calculé au kilomètre. Personne supplémentaire : +15 €. Planches papier et code e-photo remis sur place.</p>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -368,11 +368,12 @@
                             <tr><th scope="row" class="p-4 font-bold text-dark text-left">93/94/77 à moins de 7 km</th><td class="p-4 text-xs hidden sm:table-cell">Chelles, Nogent-sur-Marne, Fontenay-sous-Bois, Champigny-sur-Marne</td><td class="p-4 text-right font-black text-brand whitespace-nowrap">95 €</td></tr>
                             <tr><th scope="row" class="p-4 font-bold text-dark text-left">77/94/93 à 7 km et plus</th><td class="p-4 text-xs hidden sm:table-cell">Montreuil, Vincennes, Saint-Maur-des-Fossés, Créteil, Saint-Denis, Aulnay-sous-Bois, Sevran, Bussy-Saint-Georges</td><td class="p-4 text-right font-black text-brand whitespace-nowrap">125 €</td></tr>
                             <tr><th scope="row" class="p-4 font-bold text-dark text-left">Paris</th><td class="p-4 text-xs hidden sm:table-cell">75</td><td class="p-4 text-right font-black text-brand whitespace-nowrap">150 €</td></tr>
+                            <tr><th scope="row" class="p-4 font-bold text-dark text-left">Hors grille</th><td class="p-4 text-xs hidden sm:table-cell">92, 78, 91, 95… — calcul au kilomètre (aller simple)</td><td class="p-4 text-right font-black text-brand whitespace-nowrap">dès 135 €</td></tr>
                             <tr><th scope="row" class="p-4 font-bold text-dark text-left">Personne supplémentaire</th><td class="p-4 text-xs hidden sm:table-cell">2ᵉ personne et suivantes</td><td class="p-4 text-right font-black text-brand whitespace-nowrap">+15 €</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <p class="mt-4 text-xs text-gray-600 leading-relaxed">Les communes du 92 et du 78 ne figurent pas dans la grille publiée : leur tarif est communiqué par téléphone au <a href="tel:+33781757754" class="text-brand font-semibold hover:underline">07 81 75 77 54</a>. <strong>Réservation à domicile par téléphone</strong> : Fotostudio ne propose que les séances au studio en ligne.</p>
+                <p class="mt-4 text-xs text-gray-600 leading-relaxed">Les adresses hors grille (92, 78, 91, 95…) sont calculées au kilomètre aller simple : 59 € + 0,80 €/km + 0,75 €/min de trajet + 33,75 € de prise de vue (45 min), arrondi au multiple de 5 € supérieur. Exemple : Sannois (95110) 140 €. <strong>Réservation à domicile par téléphone</strong> : Fotostudio ne propose que les séances au studio en ligne.</p>
             </div>
 
             <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-4 text-xs text-gray-600">
@@ -420,7 +421,7 @@
                                         <span class="bg-orange-50 text-brand p-2 rounded-full transition-transform group-open:rotate-180 text-sm">▼</span>
                                     </summary>
                                     <div class="text-gray-600 mt-6 leading-relaxed border-t border-gray-50 pt-6">
-                                        Le déplacement est inclus dans le forfait de chaque zone : aucun supplément kilométrique ou horaire n'est ajouté. Forfait de 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € dans la zone 93/94/77 à moins de 7 km, 125 € au-delà, 150 € à Paris. Personne supplémentaire : +15 €.
+                                        Le déplacement est inclus dans le forfait de chaque zone : aucun supplément kilométrique ou horaire n'est ajouté. Forfait de 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € dans la zone 93/94/77 à moins de 7 km, 125 € au-delà, 150 € à Paris. Personne supplémentaire : +15 €. Hors grille (92, 78, 91, 95…) : tarif calculé au kilomètre (59 € + 0,80 €/km + 0,75 €/min de trajet + 33,75 € de prise de vue, arrondi au multiple de 5 €).
                                     </div>
                                 </details>
                                 <details class="group bg-white rounded-2xl p-6 cursor-pointer shadow-sm border border-gray-100 transition-all hover:shadow-md">
@@ -438,7 +439,7 @@
                                         <span class="bg-orange-50 text-brand p-2 rounded-full transition-transform group-open:rotate-180 text-sm">▼</span>
                                     </summary>
                                     <div class="text-gray-600 mt-6 leading-relaxed border-t border-gray-50 pt-6">
-                                        Oui. À domicile, le tarif ne dépend pas de l'âge : il dépend uniquement de la zone (forfait déplacement inclus). Au studio, la grille par âge s'applique : nourrisson (-1 mois) 30 €, bébé 1-3 mois 25 €, bébé/enfant 3 mois-3 ans 20 €, classique +4 ans 10 €, ANTS 15 €, titre de séjour 15 €.
+                                        Oui. À domicile, le tarif ne dépend pas de l'âge : il dépend de la zone (forfait déplacement inclus) ou de la distance pour les adresses hors grille (calcul au kilomètre). Au studio, la grille par âge s'applique : nourrisson (-1 mois) 30 €, bébé 1-3 mois 25 €, bébé/enfant 3 mois-3 ans 20 €, classique +4 ans 10 €, ANTS 15 €, titre de séjour 15 €.
                                     </div>
                                 </details>
                                 </div>
@@ -452,7 +453,7 @@
     <main id="booking-funnel" class="max-w-6xl mx-auto px-4 py-24 animate-on-scroll scroll-mt-24">
         <div class="text-center mb-16">
             <h2 class="text-4xl font-serif font-bold mb-4 text-dark">Simulez votre tarif & réservez par téléphone</h2>
-            <p class="text-lg text-gray-600 max-w-2xl mx-auto">Vérifiez le forfait de votre zone, puis réservez votre créneau à domicile par téléphone au 07 81 75 77 54. Les séances au studio se réservent en ligne sur Fotostudio.</p>
+            <p class="text-lg text-gray-600 max-w-2xl mx-auto">Vérifiez le forfait de votre zone ou le tarif calculé au kilomètre pour les adresses hors grille, puis réservez votre créneau à domicile par téléphone au 07 81 75 77 54. Les séances au studio se réservent en ligne sur Fotostudio.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch bg-white p-5 md:p-10 rounded-[2rem] shadow-2xl border border-gray-100">

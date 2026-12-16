@@ -81,7 +81,7 @@
             id: 'tarif',
             q: "Quel est le tarif ?",
             kw: "prix tarif cout combien euros deplacement forfait",
-            a: "Forfait domicile par zone, déplacement inclus : 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € ou 125 € selon la distance, 150 € à Paris. Personne supplémentaire : +15 €. Au studio, la grille par âge s'applique (dès 10 €).",
+            a: "Forfait domicile par zone, déplacement inclus : 59 € à Neuilly-sur-Marne, 79 € en commune limitrophe, 95 € ou 125 € selon la distance, 150 € à Paris. Personne supplémentaire : +15 €. Hors grille (92, 78, 91, 95…) : tarif calculé au kilomètre (59 € + 0,80 €/km + 0,75 €/min + 33,75 € de prise de vue, arrondi au multiple de 5 €). Au studio, la grille par âge s'applique (dès 10 €).",
             links: [
                 ["Grille tarifaire 2026", "/prix-photo-identite.html"],
                 ["Calculer mon tarif", "/#booking-funnel"]

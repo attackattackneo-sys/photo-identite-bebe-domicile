@@ -145,36 +145,85 @@ const config = {
         "montreuil": 125, "vincennes": 125, "saint-maur-des-fosses": 125, "creteil": 125,
         "saint-denis": 125, "aulnay-sous-bois": 125, "sevran": 125, "bussy-saint-georges": 125,
         "paris": 150
+    },
+    // ------------------------------------------------------------------
+    // TARIF HORS GRILLE (adresses 92, 78, 91, 95... hors zones ci-dessus)
+    // Formule validee par le proprietaire :
+    //   F = 59 + (distance aller x 0,80) + (temps aller x 0,75) + 33,75
+    //   - 59 EUR  : forfait de deplacement obligatoire
+    //   - 0,80 EUR/km : cout kilometrique (distance aller simple)
+    //   - 0,75 EUR/min : valeur du temps (45 EUR/h, temps de trajet aller simple)
+    //   - 33,75 EUR : prise de vue de 45 min a 45 EUR/h
+    //   - arrondi au multiple de 5 EUR superieur
+    //   - personne supplementaire : +15 EUR
+    // ------------------------------------------------------------------
+    "horsGrille": {
+        "forfait": 59,
+        "prixKm": 0.80,
+        "prixMinute": 0.75,
+        "priseDeVueMinutes": 45,
+        "priseDeVuePrix": 33.75,
+        "arrondi": 5
+    },
+    // Estimations deja calculees pour les 11 communes 92/78 (avant que
+    // l'itineraire ne soit resolu) : evite tout clignotement "Sur devis".
+    "fallbackPostalEstimates": {
+        "92110": 135, "92600": 135, "92300": 140, "92400": 140,
+        "92100": 145, "92200": 145, "92800": 145,
+        "92000": 150, "92500": 155, "78000": 160, "78100": 165
     }
 };
 
+// Formate un montant en euros avec virgule francaise.
+function formatEuro(value) {
+    return Number(value).toFixed(2).replace('.', ',') + ' €';
+}
+
+// Calcule le tarif hors grille pour une distance et une duree "aller".
+function getFallbackInfo(distanceKm, durationMin) {
+    const h = config.horsGrille;
+    const km = Math.max(0, Number(distanceKm) || 0);
+    const mn = Math.max(0, Number(durationMin) || 0);
+    const kmCost = km * h.prixKm;
+    const timeCost = mn * h.prixMinute;
+    const raw = h.forfait + kmCost + timeCost + h.priseDeVuePrix;
+    const total = Math.ceil(raw / h.arrondi) * h.arrondi;
+    return {
+        km: km, mn: mn,
+        kmCost: kmCost, timeCost: timeCost,
+        forfait: h.forfait, priseDeVue: h.priseDeVuePrix,
+        raw: raw, total: total
+    };
+}
+
 // Determine le forfait domicile d'une adresse.
-// Retourne { price, label } ; price === null => tarif sur devis par telephone.
+// Retourne { price, label, kind } ; kind 'fallback' => calcul au kilometre hors grille.
 function getZoneInfo(postal, city, distanceKm) {
     const cp = String(postal || '').trim();
     const cityNorm = String(city || '').toLowerCase();
     const known = config.postalPrices[cp];
     if (known !== undefined) {
-        return { price: known, label: config.zoneLabels[known] };
+        return { price: known, label: config.zoneLabels[known], kind: 'zone' };
     }
     if (cp.indexOf('75') === 0 || /^paris\b/.test(cityNorm)) {
-        return { price: 150, label: config.zoneLabels[150] };
+        return { price: 150, label: config.zoneLabels[150], kind: 'zone' };
     }
     const cityKey = cityNorm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-');
     const knownCity = config.cityPrices[cityKey];
     if (knownCity !== undefined) {
-        return { price: knownCity, label: config.zoneLabels[knownCity] };
+        return { price: knownCity, label: config.zoneLabels[knownCity], kind: 'zone' };
     }
     const dept = cp.slice(0, 2);
     if (config.departementsZones.indexOf(dept) !== -1 && distanceKm > 0) {
         if (distanceKm < config.seuilKm) {
-            return { price: 95, label: config.zoneLabels[95] };
+            return { price: 95, label: config.zoneLabels[95], kind: 'zone' };
         }
-        return { price: 125, label: config.zoneLabels[125] };
+        return { price: 125, label: config.zoneLabels[125], kind: 'zone' };
     }
     return {
         price: null,
-        label: "Hors zones publiées — tarif sur devis par téléphone"
+        label: "Hors grille — calcul au kilomètre (aller simple)",
+        kind: 'fallback'
     };
 }
 
@@ -537,39 +586,70 @@ function runIDCalculation() {
     } else {
         setText('recap-location-type', "À Domicile (Chez vous)");
 
-        // Grille par zones : forfait unique par adresse + 15 EUR par personne
-        // supplementaire. Aucun supplement d'age a domicile.
         const zone = getZoneInfo(state.detectedPostal, state.detectedCity, state.detectedDistance);
+        const extraCount = state.participants.length - 1;
+        const extraCost = extraCount * config.priceExtraPers;
+        const travelRow = document.getElementById('recap-travel-row');
+        const travelLabel = travelRow ? travelRow.querySelector('span') : null;
 
-        if (zone.price === null) {
+        function addRecapLine(label, value, strongClass) {
             const line = document.createElement('div');
             line.className = "flex justify-between items-baseline text-gray-600";
-            line.innerHTML = `<span>Forfait domicile :</span> <strong class="text-dark">Sur devis</strong>`;
+            line.innerHTML = `<span>${label}</span> <strong class="${strongClass || 'text-dark'}">${value}</strong>`;
             recapPeopleList.appendChild(line);
+        }
 
-            setText('recap-travel-zone', zone.label);
-            setText('recap-travel-price', 'Par téléphone');
-            finalPrice = null;
-        } else {
-            const zoneShort = zone.label.split(' — ')[0];
-            const extraCount = state.participants.length - 1;
+        if (zone.kind === 'fallback') {
+            const postal = String(state.detectedPostal || '').trim();
+            const estimate = config.fallbackPostalEstimates[postal];
+            const hasRoute = state.detectedDistance > 0 && state.detectedDuration > 0;
 
-            const firstLine = document.createElement('div');
-            firstLine.className = "flex justify-between items-baseline text-gray-600";
-            firstLine.innerHTML = `<span>Forfait domicile (${zoneShort}) :</span> <strong class="text-dark">${zone.price} €</strong>`;
-            recapPeopleList.appendChild(firstLine);
-
-            if (extraCount > 0) {
-                const extraCost = extraCount * config.priceExtraPers;
-                const line = document.createElement('div');
-                line.className = "flex justify-between items-baseline text-gray-600";
-                line.innerHTML = `<span>Personne(s) supplémentaire(s) (${extraCount}) :</span> <strong class="text-dark">+${extraCost} €</strong>`;
-                recapPeopleList.appendChild(line);
+            if (hasRoute) {
+                // Tarif hors grille calcule au kilometre (distance et temps "aller").
+                const fb = getFallbackInfo(state.detectedDistance, state.detectedDuration);
+                addRecapLine('Forfait de déplacement :', `${fb.forfait} €`);
+                addRecapLine(`Distance aller (${fb.km.toFixed(1).replace('.', ',')} km × 0,80 €) :`, formatEuro(fb.kmCost));
+                addRecapLine(`Temps de trajet (${fb.mn.toFixed(1).replace('.', ',')} min × 0,75 €) :`, formatEuro(fb.timeCost));
+                addRecapLine(`Prise de vue ${config.horsGrille.priseDeVueMinutes} min :`, formatEuro(fb.priseDeVue));
+                addRecapLine('Sous-total :', formatEuro(fb.raw));
+                addRecapLine('Arrondi (multiple de 5 €) :', `${fb.total} €`);
+                if (extraCount > 0) {
+                    addRecapLine(`Personne(s) supplémentaire(s) (${extraCount}) :`, `+${extraCost} €`);
+                }
+                finalPrice = fb.total + extraCost;
+                setText('recap-travel-zone', `Hors grille — ${fb.km.toFixed(1).replace('.', ',')} km / ${fb.mn.toFixed(0)} min aller`);
+                setText('recap-travel-price', 'Voir détail');
+                if (travelLabel) travelLabel.textContent = 'Calcul hors grille :';
+            } else if (estimate !== undefined) {
+                // Estimation de la commune avant resolution de l'itineraire
+                // (evite un "Sur devis" clignotant sur les pages 92/78).
+                addRecapLine('Forfait hors grille (estimation) :', `${estimate} €`);
+                if (extraCount > 0) {
+                    addRecapLine(`Personne(s) supplémentaire(s) (${extraCount}) :`, `+${extraCost} €`);
+                }
+                finalPrice = estimate + extraCost;
+                setText('recap-travel-zone', 'Hors grille — calcul au kilomètre (aller simple)');
+                setText('recap-travel-price', 'Estimation');
+                if (travelLabel) travelLabel.textContent = 'Calcul hors grille :';
+            } else {
+                addRecapLine('Forfait domicile :', 'Sur devis');
+                finalPrice = null;
+                setText('recap-travel-zone', 'Adresse hors grille — itinéraire non calculé');
+                setText('recap-travel-price', 'Sur devis');
+                if (travelLabel) travelLabel.textContent = 'Sur devis :';
             }
-
-            finalPrice = zone.price + extraCount * config.priceExtraPers;
+        } else {
+            // Grille par zones : forfait unique par adresse + 15 EUR par personne
+            // supplementaire. Aucun supplement d'age a domicile.
+            const zoneShort = zone.label.split(' — ')[0];
+            addRecapLine(`Forfait domicile (${zoneShort}) :`, `${zone.price} €`);
+            if (extraCount > 0) {
+                addRecapLine(`Personne(s) supplémentaire(s) (${extraCount}) :`, `+${extraCost} €`);
+            }
+            finalPrice = zone.price + extraCost;
             setText('recap-travel-zone', zone.label);
             setText('recap-travel-price', 'Inclus dans le forfait');
+            if (travelLabel) travelLabel.textContent = 'Forfait zone :';
         }
     }
 
@@ -643,10 +723,32 @@ function getSummaryText() {
         }
     } else {
         const zone = getZoneInfo(state.detectedPostal, state.detectedCity, state.detectedDistance);
+        const extraCount = state.participants ? state.participants.length - 1 : 0;
         text += `- Lieu : À Domicile (Chez vous)\n`;
-        text += `- Forfait zone : ${zone.price === null ? 'Sur devis (par téléphone)' : `${zone.price} €`} — ${zone.label}\n`;
-        if (state.participants && state.participants.length > 1) {
-            text += `- Personne(s) supplémentaire(s) : +${(state.participants.length - 1) * config.priceExtraPers} €\n`;
+
+        if (zone.kind === 'fallback') {
+            const postal = String(state.detectedPostal || '').trim();
+            const estimate = config.fallbackPostalEstimates[postal];
+            const hasRoute = state.detectedDistance > 0 && state.detectedDuration > 0;
+            if (hasRoute) {
+                const fb = getFallbackInfo(state.detectedDistance, state.detectedDuration);
+                text += `- Tarif hors grille (calcul au kilomètre, aller simple)\n`;
+                text += `  • Forfait de déplacement : ${fb.forfait} €\n`;
+                text += `  • Distance aller : ${fb.km.toFixed(1)} km × 0,80 € = ${formatEuro(fb.kmCost)}\n`;
+                text += `  • Temps de trajet : ${fb.mn.toFixed(1)} min × 0,75 € = ${formatEuro(fb.timeCost)}\n`;
+                text += `  • Prise de vue ${config.horsGrille.priseDeVueMinutes} min : ${formatEuro(fb.priseDeVue)}\n`;
+                text += `  • Sous-total : ${formatEuro(fb.raw)} — arrondi : ${fb.total} €\n`;
+            } else if (estimate !== undefined) {
+                text += `- Tarif hors grille (estimation au kilomètre) : ${estimate} €\n`;
+            } else {
+                text += `- Tarif hors grille : sur devis (itinéraire non calculé) — appeler le 07 81 75 77 54.\n`;
+            }
+        } else {
+            text += `- Forfait zone : ${zone.price} € — ${zone.label}\n`;
+        }
+
+        if (extraCount > 0) {
+            text += `- Personne(s) supplémentaire(s) : +${extraCount * config.priceExtraPers} €\n`;
         }
         text += `- Nombre de personnes : ${state.participants ? state.participants.length : 1}\n`;
         if (state.participants) {
@@ -656,9 +758,6 @@ function getSummaryText() {
                     text += `  • Personne ${idx + 1} : ${profile.label}\n`;
                 }
             });
-        }
-        if (zone.price === null) {
-            text += `- Tarif sur devis : appeler le 07 81 75 77 54.\n`;
         }
     }
 
@@ -676,6 +775,11 @@ function getEstimationData() {
         const total = parseInt(String(totalRaw).replace(/[^0-9]/g, ''), 10) || 0;
 
         const zone = getZoneInfo(state.detectedPostal, state.detectedCity, state.detectedDistance);
+        const hasRoute = state.detectedDistance > 0 && state.detectedDuration > 0;
+        const estimate = config.fallbackPostalEstimates[String(state.detectedPostal || '').trim()];
+        const isFallback = zone.kind === 'fallback';
+        const isQuote = isFallback && !hasRoute && estimate === undefined;
+        const fb = isFallback && hasRoute ? getFallbackInfo(state.detectedDistance, state.detectedDuration) : null;
 
         const participants = (state.participants || []).map((p) => {
             const profile = profiles[p.type] || {};
@@ -686,15 +790,26 @@ function getEstimationData() {
         });
 
         return {
-            version: 2,
+            version: 3,
             total: total,
             total_label: String(totalRaw).trim(),
             city: state.detectedCity || '',
             postal: state.detectedPostal || '',
             zone: zone.label,
+            kind: zone.kind || 'zone',
             travel: 0,
-            travel_label: 'Inclus dans le forfait',
-            price_on_quote: zone.price === null,
+            travel_label: isFallback ? 'Calcul au kilomètre' : 'Inclus dans le forfait',
+            price_on_quote: isQuote,
+            fallback: fb ? {
+                forfait: fb.forfait,
+                distance_km: fb.km,
+                duration_min: fb.mn,
+                km_cost: Number(fb.kmCost.toFixed(2)),
+                time_cost: Number(fb.timeCost.toFixed(2)),
+                prise_de_vue: fb.priseDeVue,
+                subtotal: Number(fb.raw.toFixed(2)),
+                rounded: fb.total
+            } : null,
             persons: (state.participants || []).length,
             participants: participants
         };
