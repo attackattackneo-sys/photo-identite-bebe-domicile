@@ -2,27 +2,22 @@
   "redirects": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "photo-identite-bebe-domicile.fr" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "photo-identite-bebe-domicile.fr"
+        }
+      ],
       "destination": "https://www.photo-identite-bebe-domicile.fr/$1",
       "permanent": true
     },
     {
-      "source": "/index.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/contact",
-      "destination": "/#booking-funnel",
-      "permanent": true
-    },
-    {
-      "source": "/rgpd",
-      "destination": "/confidentialite.html",
-      "permanent": true
-    },
-    {
       "source": "/Prix_Photo_Identite",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/Prix_Photo_Identite/",
       "destination": "/prix-photo-identite.html",
       "permanent": true
     },
@@ -32,8 +27,78 @@
       "permanent": true
     },
     {
-      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentité-en-france",
-      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "source": "/Prix_Photo_Identite/tarifs-au-studio.html",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/accueil",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/accueil-photographe-77",
+      "destination": "/villes/",
+      "permanent": true
+    },
+    {
+      "source": "/accueil-photographe-77.html",
+      "destination": "/villes/",
+      "permanent": true
+    },
+    {
+      "source": "/accueil-photographe-94",
+      "destination": "/villes/",
+      "permanent": true
+    },
+    {
+      "source": "/accueil-photographe-94.html",
+      "destination": "/villes/",
+      "permanent": true
+    },
+    {
+      "source": "/accueil.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/ameli-photo-carte-vitale",
+      "destination": "/aide/photo-carte-vitale-enfant/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/ameli-photo-carte-vitale.html",
+      "destination": "/aide/photo-carte-vitale-enfant/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/comment-des-photos-didentité-bebe-à-domicile",
+      "destination": "/photo-identite-bebe-ile-de-france.html",
+      "permanent": true
+    },
+    {
+      "source": "/aide/comment-des-photos-didentité-bebe-à-domicile.html",
+      "destination": "/photo-identite-bebe-ile-de-france.html",
+      "permanent": true
+    },
+    {
+      "source": "/aide/non-conforme",
+      "destination": "/aide/photo-bebe-refusee-que-faire/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/non-conforme.html",
+      "destination": "/aide/photo-bebe-refusee-que-faire/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/photomaton-vs-photographe",
+      "destination": "/aide/photomaton-vs-photographe/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/photomaton-vs-photographe.html",
+      "destination": "/aide/photomaton-vs-photographe/",
       "permanent": true
     },
     {
@@ -42,8 +107,153 @@
       "permanent": true
     },
     {
+      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france",
+      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "permanent": true
+    },
+    {
       "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france.html",
       "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentité-en-france",
+      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentité-en-france.html",
+      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "permanent": true
+    },
+    {
+      "source": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentité-en-france/",
+      "destination": "/aide/pourquoi-pas-de-fond-blanc-sur-les-photos-didentite-en-france/",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/#booking-funnel",
+      "permanent": true
+    },
+    {
+      "source": "/contact.html",
+      "destination": "/#booking-funnel",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/photo-identite-bebe-a-domicile",
+      "destination": "/photo-identite-bebe-ile-de-france.html",
+      "permanent": true
+    },
+    {
+      "source": "/photo-identite-bebe-a-domicile.html",
+      "destination": "/photo-identite-bebe-ile-de-france.html",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-77-seine-et-marne",
+      "destination": "/villes/",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-77-seine-et-marne.html",
+      "destination": "/villes/",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-94-val-de-marne",
+      "destination": "/photo-identite-val-de-marne-94.html",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-94-val-de-marne.html",
+      "destination": "/photo-identite-val-de-marne-94.html",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-paris-75",
+      "destination": "/villes/paris.html",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-paris-75.html",
+      "destination": "/villes/paris.html",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-à-domicile-spécialisé-pour-personnes-handicapées-et-ehpad",
+      "destination": "/photo-identite-a-domicile-ile-de-france.html",
+      "permanent": true
+    },
+    {
+      "source": "/photographe-à-domicile-spécialisé-pour-personnes-handicapées-et-ehpad.html",
+      "destination": "/photo-identite-a-domicile-ile-de-france.html",
+      "permanent": true
+    },
+    {
+      "source": "/photomaton-vs-photographe",
+      "destination": "/aide/photomaton-vs-photographe/",
+      "permanent": true
+    },
+    {
+      "source": "/photomaton-vs-photographe.html",
+      "destination": "/aide/photomaton-vs-photographe/",
+      "permanent": true
+    },
+    {
+      "source": "/prix_photo_identite",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/prix_photo_identite.html",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/prix_photo_identite/",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/prix_photo_identite/tarifs-au-studio",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/prix_photo_identite/tarifs-au-studio.html",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/prix_photo_identite/tarifs-au-studio/",
+      "destination": "/prix-photo-identite.html",
+      "permanent": true
+    },
+    {
+      "source": "/rgpd",
+      "destination": "/confidentialite.html",
+      "permanent": true
+    },
+    {
+      "source": "/rgpd.html",
+      "destination": "/confidentialite.html",
+      "permanent": true
+    },
+    {
+      "source": "/villes/bobigny",
+      "destination": "/villes/",
+      "permanent": true
+    },
+    {
+      "source": "/villes/bobigny.html",
+      "destination": "/villes/",
       "permanent": true
     }
   ],
@@ -51,9 +261,18 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains; preload" },
-        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" }
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains; preload"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
       ]
     }
   ]
