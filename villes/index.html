@@ -414,6 +414,63 @@
             </div>
         </div>
 
+        <!-- Repères par département -->
+        <section aria-labelledby="reperes-departements" class="bg-white border border-gray-200 rounded-2xl p-5 sm:p-8 shadow-2xs space-y-4">
+            <h2 id="reperes-departements" class="text-xl sm:text-2xl font-serif font-bold text-dark">Zones desservies, délais et tarifs de déplacement par département</h2>
+            <p class="text-sm sm:text-base text-gray-600 leading-relaxed">Le forfait domicile dépend de la commune et inclut le déplacement. Les suppléments sont les mêmes partout : personne supplémentaire +15 €, nouveau-né (-1 mois) +30 €, personne à mobilité réduite (PMR) +20 €.</p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm sm:text-base">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-wider text-gray-500">
+                            <th scope="col" class="pb-2 pr-4">Département</th>
+                            <th scope="col" class="pb-2 pr-4">Communes</th>
+                            <th scope="col" class="pb-2 pr-4">Forfait domicile</th>
+                            <th scope="col" class="pb-2">Délai indicatif annoncé</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                <tr class="border-t border-gray-100 align-top">
+                    <th scope="row" class="py-3 pr-4 font-bold text-dark whitespace-nowrap"><a href="#dept-93" class="hover:text-brand underline decoration-brand/40">93 — Seine-Saint-Denis</a></th>
+                    <td class="py-3 pr-4 whitespace-nowrap"><a href="#dept-93" class="text-brand font-semibold hover:underline">9 communes</a></td>
+                    <td class="py-3 pr-4 whitespace-nowrap font-semibold text-dark">59 € à 125 € <span class="text-gray-500">(déplacement inclus)</span></td>
+                    <td class="py-3">24 h à 48 h <span class="text-gray-500">(24 h à Neuilly-sur-Marne, Gagny et Villemomble)</span></td>
+                </tr>
+                <tr class="border-t border-gray-100 align-top">
+                    <th scope="row" class="py-3 pr-4 font-bold text-dark whitespace-nowrap"><a href="#dept-77" class="hover:text-brand underline decoration-brand/40">77 — Seine-et-Marne</a></th>
+                    <td class="py-3 pr-4 whitespace-nowrap"><a href="#dept-77" class="text-brand font-semibold hover:underline">2 communes</a></td>
+                    <td class="py-3 pr-4 whitespace-nowrap font-semibold text-dark">95 € à 125 € <span class="text-gray-500">(déplacement inclus)</span></td>
+                    <td class="py-3">24 h à 48 h</td>
+                </tr>
+                <tr class="border-t border-gray-100 align-top">
+                    <th scope="row" class="py-3 pr-4 font-bold text-dark whitespace-nowrap"><a href="#dept-94" class="hover:text-brand underline decoration-brand/40">94 — Val-de-Marne</a></th>
+                    <td class="py-3 pr-4 whitespace-nowrap"><a href="#dept-94" class="text-brand font-semibold hover:underline">6 communes</a></td>
+                    <td class="py-3 pr-4 whitespace-nowrap font-semibold text-dark">95 € à 125 € <span class="text-gray-500">(déplacement inclus)</span></td>
+                    <td class="py-3">24 h à 48 h</td>
+                </tr>
+                <tr class="border-t border-gray-100 align-top">
+                    <th scope="row" class="py-3 pr-4 font-bold text-dark whitespace-nowrap"><a href="#dept-92" class="hover:text-brand underline decoration-brand/40">92 — Hauts-de-Seine</a></th>
+                    <td class="py-3 pr-4 whitespace-nowrap"><a href="#dept-92" class="text-brand font-semibold hover:underline">9 communes</a></td>
+                    <td class="py-3 pr-4 whitespace-nowrap font-semibold text-dark">135 € à 155 € <span class="text-gray-500">(estimation au km)</span></td>
+                    <td class="py-3">24 h à 48 h</td>
+                </tr>
+                <tr class="border-t border-gray-100 align-top">
+                    <th scope="row" class="py-3 pr-4 font-bold text-dark whitespace-nowrap"><a href="#dept-75" class="hover:text-brand underline decoration-brand/40">75 — Paris</a></th>
+                    <td class="py-3 pr-4 whitespace-nowrap"><a href="#dept-75" class="text-brand font-semibold hover:underline">1 commune</a></td>
+                    <td class="py-3 pr-4 whitespace-nowrap font-semibold text-dark">150 € <span class="text-gray-500">(déplacement inclus)</span></td>
+                    <td class="py-3">24 h à 48 h</td>
+                </tr>
+                <tr class="border-t border-gray-100 align-top">
+                    <th scope="row" class="py-3 pr-4 font-bold text-dark whitespace-nowrap"><a href="#dept-78" class="hover:text-brand underline decoration-brand/40">78 — Yvelines</a></th>
+                    <td class="py-3 pr-4 whitespace-nowrap"><a href="#dept-78" class="text-brand font-semibold hover:underline">2 communes</a></td>
+                    <td class="py-3 pr-4 whitespace-nowrap font-semibold text-dark">160 € à 165 € <span class="text-gray-500">(estimation au km)</span></td>
+                    <td class="py-3">Sur rendez-vous</td>
+                </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-gray-500 leading-relaxed">Délais et forfaits indicatifs, à confirmer selon la commune et l'adresse lors de la réservation. Pour les communes hors grille (92, 78), le montant est une estimation au kilomètre, aller simple. Le <a href="/#booking-funnel" class="text-brand font-semibold hover:underline">simulateur de réservation</a> affiche le tarif exact avant validation.</p>
+        </section>
+
         <!-- Sections per department -->
         <div class="space-y-10">
             
@@ -1322,7 +1379,7 @@
                 <ul class="space-y-3 text-sm">
                     <li><a href="/photo-identite-bebe-ile-de-france.html" class="hover:text-brand transition">Photo Identité Bébé à Domicile</a></li>
                     <li><a href="/prix-photo-identite.html" class="hover:text-brand transition">Grille des Tarifs</a></li>
-                    <li><a href="/villes/" class="text-brand font-semibold hover:underline">🏙️ Index des 20 Villes Desservies</a></li>
+                    <li><a href="/villes/" class="text-brand font-semibold hover:underline">🏙️ Index des 29 Villes Desservies</a></li>
                     <li><a href="/aide/" class="hover:text-brand transition">📚 Centre d'Aide & Guides</a></li>
                     <li class="pt-4 border-t border-gray-800">
                         <a href="/mentions-legales.html" class="hover:text-brand transition">Mentions Légales</a>
@@ -1333,6 +1390,19 @@
                 </ul>
             </div>
         </div>
+        <!-- Zones desservies : maillage interne -->
+    <div class="max-w-6xl mx-auto px-4 mt-10 pt-6 border-t border-gray-800">
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-300 mb-3">Zones desservies en Île-de-France</p>
+        <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-400">
+            <li><a href="/villes/" class="text-brand font-semibold hover:underline">Toutes les communes desservies</a></li>
+            <li><a href="/photo-identite-seine-et-marne-77.html" class="hover:text-brand transition">Seine-et-Marne (77)</a></li>
+            <li><a href="/photo-identite-val-de-marne-94.html" class="hover:text-brand transition">Val-de-Marne (94)</a></li>
+            <li><a href="/villes/#dept-93" class="hover:text-brand transition">Seine-Saint-Denis (93)</a></li>
+            <li><a href="/villes/#dept-92" class="hover:text-brand transition">Hauts-de-Seine (92)</a></li>
+            <li><a href="/villes/#dept-75" class="hover:text-brand transition">Paris (75)</a></li>
+            <li><a href="/villes/#dept-78" class="hover:text-brand transition">Yvelines (78)</a></li>
+        </ul>
+    </div>
     </footer>
 </body>
 </html>
